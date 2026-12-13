@@ -1,0 +1,39 @@
+name: Green Graph
+
+on:
+  schedule:
+    - cron: "7 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  green:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Daily commits
+        run: |
+          git config user.name "Irfanwibu"
+          git config user.email "134204814+Irfanwibu@users.noreply.github.com"
+          TODAY=$(date -u +%F)
+          EXISTING=$(git log --since="$TODAY 00:00 UTC" --until="$TODAY 23:59 UTC" --oneline | wc -l)
+          echo "Hari ini sudah ada $EXISTING commit"
+          if [ "$EXISTING" -ge 18 ]; then
+            echo "Sudah cukup, skip."
+            exit 0
+          fi
+          TARGET=$((20 + RANDOM % 19))
+          NEED=$((TARGET - EXISTING))
+          echo "Target $TARGET, bikin $NEED commit lagi"
+          for i in $(seq 1 $NEED); do
+            echo "- $TODAY #$((EXISTING + i)) $(date -u +%H:%M:%S)" >> LOG.md
+            git add LOG.md
+            git commit -q -m "log: $TODAY #$((EXISTING + i))"
+          done
+          git push
